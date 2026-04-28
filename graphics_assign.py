@@ -18,6 +18,17 @@ class PerfectMazeApp:
         self.canvas = tk.Canvas(self.root, width=width, height=height, bg="white")
         self.canvas.pack()
 
+        self.northWall = [[1 for _ in range(cols)] for _ in range(rows)]
+        self.eastWall = [[1 for _ in range(cols)] for _ in range(rows)]
+
+        self.visited = [[False for _ in range(cols)] for _ in range(rows)]
+
+        self.start = None
+        self.end = None
+        self.solution_path = []
+
+
+
     def run(self):
         self.root.mainloop()
 

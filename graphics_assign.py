@@ -29,6 +29,39 @@ class PerfectMazeApp:
 
 
 
+    def draw_maze(self):
+        self.canvas.delete("all")
+
+        for r in range(self.rows):
+            for c in range(self.cols):
+
+                x1 = c * self.cell_size + 1
+                y1 = r * self.cell_size + 1
+                x2 = x1 + self.cell_size
+                y2 = y1 + self.cell_size
+
+                # North wall
+                if self.northWall[r][c] == 1:
+                    self.canvas.create_line(x1, y1, x2, y1, width=2)
+
+                # East wall
+                if self.eastWall[r][c] == 1:
+                    self.canvas.create_line(x2, y1, x2, y2, width=2)
+
+                # West boundary (left side)
+                if c == 0:
+                    self.canvas.create_line(x1, y1, x1, y2, width=2)
+
+                # South boundary (bottom)
+                if r == self.rows - 1:
+                    self.canvas.create_line(x1, y2, x2, y2, width=2)
+
+
+
+
+
+
+
     def run(self):
         self.root.mainloop()
 

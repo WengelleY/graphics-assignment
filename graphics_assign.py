@@ -2,36 +2,40 @@ import tkinter as tk
 import random
 import time
 
+
 class PerfectMazeApp:
     def __init__(self, rows=15, cols=20, cell_size=30):
         self.rows = rows
         self.cols = cols
         self.cell_size = cell_size
 
-        # Setup main window
+        # Window
         self.root = tk.Tk()
-        self.root.title("Maze Builder - Level 1")
+        self.root.title("Perfect Maze Generator & Solver")
 
-        # Canvas size
         width = cols * cell_size + 2
         height = rows * cell_size + 2
 
         self.canvas = tk.Canvas(self.root, width=width, height=height, bg="white")
         self.canvas.pack()
 
+        # Maze data
         self.northWall = [[1 for _ in range(cols)] for _ in range(rows)]
         self.eastWall = [[1 for _ in range(cols)] for _ in range(rows)]
-
         self.visited = [[False for _ in range(cols)] for _ in range(rows)]
 
         self.start = None
         self.end = None
         self.solution_path = []
+
         self.draw_maze()
 
-
-    def draw_maze(self, current=None):
+    # ---------------- DRAWING ----------------
+    def draw_maze(self, current=None, dead_ends=None, show_solution=False):
         self.canvas.delete("all")
+
+        if dead_ends is None:
+            dead_ends = set()
 
         for r in range(self.rows):
             for c in range(self.cols):
@@ -41,35 +45,65 @@ class PerfectMazeApp:
                 x2 = x1 + self.cell_size
                 y2 = y1 + self.cell_size
 
-                # North wall
-                if self.northWall[r][c] == 1:
+                # Walls
+                if self.northWall[r][c]:
                     self.canvas.create_line(x1, y1, x2, y1, width=2)
 
-                # East wall
-                if self.eastWall[r][c] == 1:
+                if self.eastWall[r][c]:
                     self.canvas.create_line(x2, y1, x2, y2, width=2)
 
-                # West boundary (left side)
                 if c == 0:
                     self.canvas.create_line(x1, y1, x1, y2, width=2)
 
-                # South boundary (bottom)
                 if r == self.rows - 1:
                     self.canvas.create_line(x1, y2, x2, y2, width=2)
 
+        # Solution path
+        if show_solution:
+            for i in range(len(self.solution_path) - 1):
+                r1, c1 = self.solution_path[i]
+                r2, c2 = self.solution_path[i + 1]
+
+                x1 = c1 * self.cell_size + self.cell_size // 2
+                y1 = r1 * self.cell_size + self.cell_size // 2
+                x2 = c2 * self.cell_size + self.cell_size // 2
+                y2 = r2 * self.cell_size + self.cell_size // 2
+
+                self.canvas.create_line(x1, y1, x2, y2, fill="green", width=3)
+
+        # Dead ends
+        for r, c in dead_ends:
+            x = c * self.cell_size + self.cell_size // 2
+            y = r * self.cell_size + self.cell_size // 2
+            self.canvas.create_oval(x-4, y-4, x+4, y+4, fill="blue")
+
+        # Current position
         if current:
             x = current[1] * self.cell_size + self.cell_size // 2
             y = current[0] * self.cell_size + self.cell_size // 2
-            self.canvas.create_oval(x-5, y-5, x+5, y+5, fill="red")
+            self.canvas.create_oval(x-6, y-6, x+6, y+6, fill="red")
 
-            self.root.update()
+        # Start
+        if self.start:
+            x = self.start[1] * self.cell_size + self.cell_size // 2
+            y = self.start[0] * self.cell_size + self.cell_size // 2
+            self.canvas.create_text(x, y, text="S", fill="darkgreen", font=("Arial", 12, "bold"))
 
+        # End
+        if self.end:
+            x = self.end[1] * self.cell_size + self.cell_size // 2
+            y = self.end[0] * self.cell_size + self.cell_size // 2
+            self.canvas.create_text(x, y, text="E", fill="darkred", font=("Arial", 12, "bold"))
+
+        self.root.update()
+
+    # ---------------- HELPERS ----------------
     def neighbors(self, r, c):
         n = []
         if r > 0: n.append((r-1, c))
-        if r < self.rows-1: n.append((r+1, c))
+        if r < self.rows - 1: n.append((r+1, c))
         if c > 0: n.append((r, c-1))
-        if c < self.cols-1: n.append((r, c+1))
+        if c < self.cols - 1: n.append((r, c+1))
         return n
 
     def unvisited_neighbors(self, r, c):
@@ -85,6 +119,7 @@ class PerfectMazeApp:
         elif c2 == c1 - 1:
             self.eastWall[r2][c2] = 0
 
+    # ---------------- GENERATE ----------------
     def generate_maze(self):
         r, c = random.randrange(self.rows), random.randrange(self.cols)
 
@@ -106,7 +141,7 @@ class PerfectMazeApp:
             else:
                 stack.pop()
 
-        # open entrance and exit
+        # Entrance & Exit
         self.start = (random.randrange(self.rows), 0)
         self.end = (random.randrange(self.rows), self.cols - 1)
 
@@ -115,6 +150,7 @@ class PerfectMazeApp:
 
         self.draw_maze()
 
+    # ---------------- SOLVE ----------------
     def can_move(self, r, c, nr, nc):
         if nr == r - 1:
             return self.northWall[r][c] == 0
@@ -130,11 +166,12 @@ class PerfectMazeApp:
         stack = [self.start]
         visited = {self.start}
         parent = {self.start: None}
+        dead_ends = set()
 
         while stack:
             r, c = stack[-1]
 
-            self.draw_maze(current=(r, c))
+            self.draw_maze(current=(r, c), dead_ends=dead_ends)
             time.sleep(0.03)
 
             if (r, c) == self.end:
@@ -153,42 +190,31 @@ class PerfectMazeApp:
                 visited.add(nxt)
                 stack.append(nxt)
             else:
+                dead_ends.add((r, c))
                 stack.pop()
 
-        # reconstruct path
+        # Reconstruct path
         path = []
         cur = self.end
-        while cur:
+        while cur is not None:
             path.append(cur)
             cur = parent[cur]
         path.reverse()
 
         self.solution_path = path
 
-        # draw solution (green)
-        for i in range(len(path)-1):
-            r1, c1 = path[i]
-            r2, c2 = path[i+1]
+        # Draw final solution
+        self.draw_maze(show_solution=True, dead_ends=dead_ends)
+        time.sleep(1)
 
-            x1 = c1 * self.cell_size + self.cell_size//2
-            y1 = r1 * self.cell_size + self.cell_size//2
-            x2 = c2 * self.cell_size + self.cell_size//2
-            y2 = r2 * self.cell_size + self.cell_size//2
-
-            self.canvas.create_line(x1, y1, x2, y2, fill="green", width=3)
-
-        self.root.update()
-
-
-
+    # ---------------- RUN ----------------
     def run(self):
-      self.generate_maze()
-      self.solve_maze()
-      self.root.mainloop()
+        self.generate_maze()
+        self.solve_maze()
+        self.root.mainloop()
 
 
-
-
+# ---------------- MAIN ----------------
 if __name__ == "__main__":
     app = PerfectMazeApp()
     app.run()

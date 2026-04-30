@@ -64,7 +64,7 @@ class PerfectMazeApp:
 
             self.root.update()
 
-def neighbors(self, r, c):
+    def neighbors(self, r, c):
         n = []
         if r > 0: n.append((r-1, c))
         if r < self.rows-1: n.append((r+1, c))
@@ -72,10 +72,10 @@ def neighbors(self, r, c):
         if c < self.cols-1: n.append((r, c+1))
         return n
 
-def unvisited_neighbors(self, r, c):
+    def unvisited_neighbors(self, r, c):
         return [n for n in self.neighbors(r, c) if not self.visited[n[0]][n[1]]]
 
-def remove_wall(self, r1, c1, r2, c2):
+    def remove_wall(self, r1, c1, r2, c2):
         if r2 == r1 - 1:
             self.northWall[r1][c1] = 0
         elif r2 == r1 + 1:
@@ -85,7 +85,7 @@ def remove_wall(self, r1, c1, r2, c2):
         elif c2 == c1 - 1:
             self.eastWall[r2][c2] = 0
 
-def generate_maze(self):
+    def generate_maze(self):
         r, c = random.randrange(self.rows), random.randrange(self.cols)
 
         stack = [(r, c)]
@@ -115,12 +115,76 @@ def generate_maze(self):
 
         self.draw_maze()
 
- 
+    def can_move(self, r, c, nr, nc):
+        if nr == r - 1:
+            return self.northWall[r][c] == 0
+        if nr == r + 1:
+            return self.northWall[nr][nc] == 0
+        if nc == c + 1:
+            return self.eastWall[r][c] == 0
+        if nc == c - 1:
+            return self.eastWall[nr][nc] == 0
+        return False
+
+    def solve_maze(self):
+        stack = [self.start]
+        visited = {self.start}
+        parent = {self.start: None}
+
+        while stack:
+            r, c = stack[-1]
+
+            self.draw_maze(current=(r, c))
+            time.sleep(0.03)
+
+            if (r, c) == self.end:
+                break
+
+            moves = []
+            for nr, nc in self.neighbors(r, c):
+                if self.can_move(r, c, nr, nc):
+                    moves.append((nr, nc))
+
+            unvisited = [m for m in moves if m not in visited]
+
+            if unvisited:
+                nxt = random.choice(unvisited)
+                parent[nxt] = (r, c)
+                visited.add(nxt)
+                stack.append(nxt)
+            else:
+                stack.pop()
+
+        # reconstruct path
+        path = []
+        cur = self.end
+        while cur:
+            path.append(cur)
+            cur = parent[cur]
+        path.reverse()
+
+        self.solution_path = path
+
+        # draw solution (green)
+        for i in range(len(path)-1):
+            r1, c1 = path[i]
+            r2, c2 = path[i+1]
+
+            x1 = c1 * self.cell_size + self.cell_size//2
+            y1 = r1 * self.cell_size + self.cell_size//2
+            x2 = c2 * self.cell_size + self.cell_size//2
+            y2 = r2 * self.cell_size + self.cell_size//2
+
+            self.canvas.create_line(x1, y1, x2, y2, fill="green", width=3)
+
+        self.root.update()
 
 
-def run(self):
-        self.generate_maze()   # from level 4
-        self.solve_maze()      # added in level 5
+
+    def run(self):
+      self.generate_maze()
+      self.solve_maze()
+      self.root.mainloop()
 
 
 

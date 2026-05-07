@@ -3,8 +3,10 @@ import tkinter as tk
 import time
 
 
-# =============================================================================
-# ASSIGNMENT NOTE — Queue vs Stack for generation:
+# question :  
+# Question: Might a queue be better than a stack for storing candidates? How would it 
+# affect the order in which later paths are created?
+#  answer :
 #   Using a STACK (DFS) produces long, winding corridors with few branches —
 #   the classic "river-like" perfect maze.
 #   Using a QUEUE (BFS) would generate mazes where all paths radiate outward
@@ -13,7 +15,7 @@ import time
 #   looks more "bushy" with lots of short branches rather than long passages.
 #   BFS mazes tend to be easier to solve because the solution path is often
 #   near the shortest possible; DFS mazes are harder and more atmospheric.
-# =============================================================================
+# 
 
 
 class PerfectMazeApp:
@@ -61,13 +63,14 @@ class PerfectMazeApp:
         self.northWall = [[1] * self.C for _ in range(self.R + 1)]
         self.eastWall  = [[1] * self.C for _ in range(self.R + 1)]
 
+        # visited array for real rows only (index 1..R)
         self.visited = [[False] * self.C for _ in range(self.R + 1)]
 
         self.solution_path = []
         self.start = None   
         self.end   = None
         self._running = False   
-        # --- GUI ---
+
         self.root = tk.Tk()
         self.root.title("Perfect Maze — Generator & Solver")
 
@@ -128,15 +131,14 @@ class PerfectMazeApp:
                 if self.eastWall[r][c] == 1:
                     self.canvas.create_line(x2, y1, x2, y2, width=2)
 
-               
+                
                 if c == 0 and self.eastWall[r][0] == 1:
                     self.canvas.create_line(x1, y1, x1, y2, width=2)
 
-
+                
                 if r == 1 and self.northWall[0][c] == 1:
                     self.canvas.create_line(x1, y2, x2, y2, width=2)
 
-        # Solution path (green)
         if show_solution and self.solution_path:
             for i in range(len(self.solution_path) - 1):
                 r1, c1 = self.solution_path[i]
@@ -146,13 +148,11 @@ class PerfectMazeApp:
                 self.canvas.create_line(x1, y1, x2, y2,
                                         fill="#00CC00", width=4, capstyle=tk.ROUND)
 
-        # Dead ends (blue dots)
         for r, c in dead_ends:
             x, y = self.cell_center(r, c)
             self.canvas.create_oval(x-5, y-5, x+5, y+5,
                                     fill="#4488FF", outline="#2244AA", width=1)
 
-        # Current cell (red dot)
         if current:
             r, c = current
             x, y = self.cell_center(r, c)
@@ -160,7 +160,6 @@ class PerfectMazeApp:
                                     fill="#FF4444", outline="#CC0000", width=2)
             self.canvas.create_oval(x-3, y-3, x+3, y+3, fill="white", outline="")
 
-        # Start (green S) and End (red E)
         if self.start:
             x, y = self.cell_center(*self.start)
             self.canvas.create_rectangle(x-8, y-8, x+8, y+8,
@@ -219,7 +218,7 @@ class PerfectMazeApp:
         elif nc == c - 1:  return self.eastWall[nr][nc]  == 0   # going west
         return False
 
-    
+
     def open_left_edge(self, r):
         """Create a gap in the left boundary at real row r."""
         self.eastWall[r][0] = 0
@@ -246,7 +245,6 @@ class PerfectMazeApp:
         Challenge (bonus): interior cells, so shoulder-to-the-wall fails.
         """
         if not self.challenge_mode:
-            # --- Base: openings on left and right boundary edges ---
             sr = random.randint(1, self.R)
             er = random.randint(1, self.R)
             self.start = (sr, 0)
@@ -266,9 +264,9 @@ class PerfectMazeApp:
                 ec = random.randint(margin, self.C - 1 - margin)
             self.start = (sr, sc)
             self.end   = (er, ec)
-            
+
+    
     def generate_maze(self):
-        # Reset all walls to intact
         for i in range(self.R + 1):
             for j in range(self.C):
                 self.northWall[i][j] = 1
@@ -280,7 +278,6 @@ class PerfectMazeApp:
         self.start = None
         self.end   = None
 
-        # Place mouse at a random real cell
         r = random.randint(1, self.R)
         c = random.randint(0, self.C - 1)
 
@@ -299,7 +296,6 @@ class PerfectMazeApp:
             time.sleep(self.gen_step_delay)
 
             if unvisited:
-                # Choose one candidate randomly, push the rest (implicitly via stack)
                 nr, nc = random.choice(unvisited)
                 self.remove_wall_between(r, c, nr, nc)
                 self.visited[nr][nc] = True
@@ -316,7 +312,6 @@ class PerfectMazeApp:
                         xr, xc = random.choice(visited_nbrs)
                         self.remove_wall_between(r, c, xr, xc)
             else:
-                # Dead end — backtrack (pop the stack)
                 stack.pop()
 
         self.choose_start_end()
@@ -327,7 +322,7 @@ class PerfectMazeApp:
         self.draw_maze()
         time.sleep(0.8)
 
-
+   
     def solve_maze(self):
         if not self.start or not self.end:
             raise ValueError("Start/end not set.")
@@ -346,7 +341,6 @@ class PerfectMazeApp:
             time.sleep(self.solve_step_delay)
 
             if (r, c) == self.end:
-                # Reconstruct path
                 path, cur = [], self.end
                 while cur is not None:
                     path.append(cur)
@@ -359,7 +353,6 @@ class PerfectMazeApp:
                 time.sleep(1.0)
                 return
 
-            # Try each neighbour
             unvisited_moves = [
                 (nr, nc) for (nr, nc) in self.get_neighbors(r, c)
                 if self.can_move(r, c, nr, nc) and (nr, nc) not in visited
@@ -371,16 +364,15 @@ class PerfectMazeApp:
                 visited.add(nxt)
                 stack.append(nxt)
             else:
-                # Dead end — mark blue and backtrack
                 dead_ends.add((r, c))
                 stack.pop()
-               
+                
 
         self.info_label.config(text="✗ No path found. (Unexpected for a connected maze.)")
         self.draw_maze(dead_ends=dead_ends)
         time.sleep(1.0)
 
-    
+   
     def _on_run(self):
         if self._running:
             return  
@@ -419,5 +411,3 @@ if __name__ == "__main__":
         solve_step_delay=0.03,
     )
     app.run()
-
-
